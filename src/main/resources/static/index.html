@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Health Data Processor - Event Creator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            padding: 40px;
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .nav-links {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .nav-links a {
+            color: #667eea;
+            text-decoration: none;
+            margin: 0 15px;
+            font-weight: 600;
+        }
+
+        .nav-links a:hover {
+            text-decoration: underline;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+            font-family: inherit;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .alert-success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+
+        .alert-error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+
+        .event-details {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .event-details pre {
+            background: #fff;
+            padding: 10px;
+            border-radius: 5px;
+            overflow-x: auto;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .metadata-inputs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .metadata-inputs input {
+            flex: 1;
+        }
+
+        .add-metadata-btn {
+            padding: 8px 15px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-bottom: 10px;
+        }
+
+        .remove-metadata-btn {
+            padding: 5px 10px;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏥 Health Data Processor</h1>
+        <p class="subtitle">Create and publish health events to Kafka</p>
+
+        <div class="nav-links">
+            <a href="/">Event Creator</a>
+            <a href="/viewer.html">Data Viewer</a>
+        </div>
+
+        <div id="alertBox" class="alert"></div>
+
+        <form id="eventForm">
+            <div class="form-group">
+                <label for="userId">User ID *</label>
+                <input type="text" id="userId" name="userId" required
+                       placeholder="e.g., user-12345">
+            </div>
+
+            <div class="form-group">
+                <label for="patientId">Patient ID *</label>
+                <input type="text" id="patientId" name="patientId" required
+                       placeholder="e.g., patient-67890">
+            </div>
+
+            <div class="form-group">
+                <label for="eventType">Event Type *</label>
+                <select id="eventType" name="eventType" required>
+                    <option value="">Select Event Type</option>
+                    <option value="USER_CREATED">User Created</option>
+                    <option value="USER_UPDATED">User Updated</option>
+                    <option value="PRESCRIPTION_CREATED">Prescription Created</option>
+                    <option value="PRESCRIPTION_UPDATED">Prescription Updated</option>
+                    <option value="METADATA_UPDATED">Metadata Updated</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="prescriptionId">Prescription ID</label>
+                <input type="text" id="prescriptionId" name="prescriptionId"
+                       placeholder="e.g., rx-abc123">
+            </div>
+
+            <div class="form-group">
+                <label for="prescriptionDetails">Prescription Details</label>
+                <textarea id="prescriptionDetails" name="prescriptionDetails"
+                          placeholder="Enter prescription details or any additional data..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Metadata (Key-Value Pairs)</label>
+                <button type="button" class="add-metadata-btn" onclick="addMetadataField()">+ Add Metadata</button>
+                <div id="metadataContainer"></div>
+            </div>
+
+            <button type="submit" class="btn">📤 Publish Event to Kafka</button>
+        </form>
+
+        <div id="eventDetails" class="event-details">
+            <h3>Event Published Successfully! ✅</h3>
+            <pre id="eventJson"></pre>
+        </div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-value" id="eventsCreated">0</div>
+                <div class="stat-label">Events Created</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="lastEventTime">-</div>
+                <div class="stat-label">Last Event</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let eventsCreated = 0;
+        let metadataCount = 0;
+
+        function addMetadataField() {
+            metadataCount++;
+            const container = document.getElementById('metadataContainer');
+            const metadataDiv = document.createElement('div');
+            metadataDiv.className = 'metadata-inputs';
+            metadataDiv.id = `metadata-${metadataCount}`;
+            metadataDiv.innerHTML = `
+                <input type="text" placeholder="Key" class="metadata-key">
+                <input type="text" placeholder="Value" class="metadata-value">
+                <button type="button" class="remove-metadata-btn" onclick="removeMetadataField(${metadataCount})">✖</button>
+            `;
+            container.appendChild(metadataDiv);
+        }
+
+        function removeMetadataField(id) {
+            const field = document.getElementById(`metadata-${id}`);
+            if (field) field.remove();
+        }
+
+        function getMetadata() {
+            const metadata = {};
+            const keys = document.querySelectorAll('.metadata-key');
+            const values = document.querySelectorAll('.metadata-value');
+
+            keys.forEach((keyInput, index) => {
+                const key = keyInput.value.trim();
+                const value = values[index].value.trim();
+                if (key && value) {
+                    metadata[key] = value;
+                }
+            });
+
+            return Object.keys(metadata).length > 0 ? metadata : null;
+        }
+
+        function showAlert(message, type) {
+            const alertBox = document.getElementById('alertBox');
+            alertBox.className = `alert alert-${type}`;
+            alertBox.textContent = message;
+            alertBox.style.display = 'block';
+
+            setTimeout(() => {
+                alertBox.style.display = 'none';
+            }, 5000);
+        }
+
+        document.getElementById('eventForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const formData = {
+                userId: document.getElementById('userId').value,
+                patientId: document.getElementById('patientId').value,
+                eventType: document.getElementById('eventType').value,
+                prescriptionId: document.getElementById('prescriptionId').value || null,
+                prescriptionDetails: document.getElementById('prescriptionDetails').value || null,
+                metadata: getMetadata()
+            };
+
+            try {
+                const response = await fetch('/api/events', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showAlert(`Event published successfully! Event ID: ${result.eventId}`, 'success');
+
+                    document.getElementById('eventJson').textContent = JSON.stringify(result.event, null, 2);
+                    document.getElementById('eventDetails').style.display = 'block';
+
+                    eventsCreated++;
+                    document.getElementById('eventsCreated').textContent = eventsCreated;
+                    document.getElementById('lastEventTime').textContent = new Date().toLocaleTimeString();
+
+                    // Reset form
+                    document.getElementById('eventForm').reset();
+                    document.getElementById('metadataContainer').innerHTML = '';
+
+                    // Scroll to details
+                    document.getElementById('eventDetails').scrollIntoView({ behavior: 'smooth' });
+                } else {
+                    showAlert(`Error: ${result.message}`, 'error');
+                }
+            } catch (error) {
+                showAlert(`Error: ${error.message}`, 'error');
+            }
+        });
+
+        // Auto-populate sample data on page load for testing
+        window.addEventListener('load', () => {
+            document.getElementById('userId').value = 'user-' + Math.floor(Math.random() * 10000);
+            document.getElementById('patientId').value = 'patient-' + Math.floor(Math.random() * 10000);
+        });
+    </script>
+</body>
+</html>
+

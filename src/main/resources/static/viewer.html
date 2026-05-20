@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Health Data Processor - Data Viewer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            padding: 40px;
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .nav-links {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .nav-links a {
+            color: #667eea;
+            text-decoration: none;
+            margin: 0 15px;
+            font-weight: 600;
+        }
+
+        .nav-links a:hover {
+            text-decoration: underline;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .control-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .control-group input,
+        .control-group select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .stats-dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-card .value {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-card .label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+            font-size: 1.2em;
+        }
+
+        .events-container {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .event-card {
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .event-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .event-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .event-type {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+
+        .event-type.USER_CREATED { background: #d4edda; color: #155724; }
+        .event-type.USER_UPDATED { background: #d1ecf1; color: #0c5460; }
+        .event-type.PRESCRIPTION_CREATED { background: #fff3cd; color: #856404; }
+        .event-type.PRESCRIPTION_UPDATED { background: #f8d7da; color: #721c24; }
+        .event-type.METADATA_UPDATED { background: #e2e3e5; color: #383d41; }
+
+        .event-id {
+            font-family: monospace;
+            color: #666;
+            font-size: 0.85em;
+        }
+
+        .event-body {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .event-field {
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+        }
+
+        .event-field label {
+            display: block;
+            font-size: 0.85em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .event-field value {
+            display: block;
+            font-weight: 600;
+            color: #333;
+            word-break: break-all;
+        }
+
+        .metadata {
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+
+        .metadata pre {
+            margin: 0;
+            font-size: 0.85em;
+            color: #666;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .no-data-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+
+        .filter-info {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+
+        .refresh-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+            transition: transform 0.2s;
+        }
+
+        .refresh-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .timestamp {
+            color: #999;
+            font-size: 0.85em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Health Data Viewer</h1>
+        <p class="subtitle">View events stored in Redis & DynamoDB</p>
+
+        <div class="nav-links">
+            <a href="/">Event Creator</a>
+            <a href="/viewer.html">Data Viewer</a>
+        </div>
+
+        <div class="stats-dashboard" id="statsSection">
+            <div class="stat-card">
+                <div class="value" id="totalEvents">-</div>
+                <div class="label">Total Events</div>
+            </div>
+            <div class="stat-card">
+                <div class="value" id="processedEvents">-</div>
+                <div class="label">Processed Events</div>
+            </div>
+            <div class="stat-card">
+                <div class="value" id="lastUpdate">-</div>
+                <div class="label">Last Updated</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="control-group">
+                <label>View Type</label>
+                <select id="viewType" onchange="loadData()">
+                    <option value="all">All Events</option>
+                    <option value="recent">Recent Events (Cache)</option>
+                    <option value="user">User-Specific Events</option>
+                </select>
+            </div>
+
+            <div class="control-group" id="userIdGroup" style="display:none;">
+                <label>User ID</label>
+                <input type="text" id="userIdFilter" placeholder="Enter user ID">
+            </div>
+
+            <div class="control-group">
+                <label>Limit</label>
+                <input type="number" id="limitFilter" value="50" min="1" max="500">
+            </div>
+
+            <div class="control-group" style="display:flex; align-items:flex-end;">
+                <button class="btn" onclick="loadData()">🔍 Load Data</button>
+            </div>
+
+            <div class="control-group" style="display:flex; align-items:flex-end;">
+                <button class="btn btn-secondary" onclick="autoRefresh()">🔄 Auto-Refresh</button>
+            </div>
+        </div>
+
+        <div class="filter-info" id="filterInfo" style="display:none;"></div>
+
+        <div id="loadingSection" class="loading" style="display:none;">
+            <div>⏳ Loading data...</div>
+        </div>
+
+        <div id="eventsSection" class="events-container"></div>
+    </div>
+
+    <button class="refresh-btn" onclick="loadData()" title="Refresh">↻</button>
+
+    <script>
+        let autoRefreshInterval = null;
+
+        // Event type color mapping
+        const eventTypeDisplay = {
+            'USER_CREATED': '👤 User Created',
+            'USER_UPDATED': '✏️ User Updated',
+            'PRESCRIPTION_CREATED': '💊 Prescription Created',
+            'PRESCRIPTION_UPDATED': '📝 Prescription Updated',
+            'METADATA_UPDATED': '🔧 Metadata Updated'
+        };
+
+        document.getElementById('viewType').addEventListener('change', function() {
+            const userIdGroup = document.getElementById('userIdGroup');
+            userIdGroup.style.display = this.value === 'user' ? 'block' : 'none';
+        });
+
+        async function loadData() {
+            const viewType = document.getElementById('viewType').value;
+            const limit = document.getElementById('limitFilter').value;
+            const userId = document.getElementById('userIdFilter').value;
+
+            let url = '';
+            let filterText = '';
+
+            if (viewType === 'all') {
+                url = `/api/data/events?limit=${limit}`;
+                filterText = `Showing all events (limit: ${limit})`;
+            } else if (viewType === 'recent') {
+                url = `/api/data/events/recent?limit=${limit}`;
+                filterText = `Showing recent events from cache (limit: ${limit})`;
+            } else if (viewType === 'user') {
+                if (!userId) {
+                    alert('Please enter a User ID');
+                    return;
+                }
+                url = `/api/data/events/user/${userId}`;
+                filterText = `Showing events for user: ${userId}`;
+            }
+
+            showLoading(true);
+            showFilterInfo(filterText);
+
+            try {
+                const response = await fetch(url);
+                const result = await response.json();
+
+                if (result.success) {
+                    displayEvents(result.events);
+                    updateStats(result);
+                } else {
+                    showError(result.message);
+                }
+            } catch (error) {
+                showError(`Error loading data: ${error.message}`);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        function displayEvents(events) {
+            const container = document.getElementById('eventsSection');
+
+            if (!events || events.length === 0) {
+                container.innerHTML = `
+                    <div class="no-data">
+                        <div class="no-data-icon">📭</div>
+                        <h3>No events found</h3>
+                        <p>Try creating some events using the Event Creator</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = events.map(event => `
+                <div class="event-card">
+                    <div class="event-header">
+                        <span class="event-type ${event.eventType}">
+                            ${eventTypeDisplay[event.eventType] || event.eventType}
+                        </span>
+                        <span class="timestamp">${formatTimestamp(event.timestamp)}</span>
+                    </div>
+                    <div class="event-id">Event ID: ${event.eventId}</div>
+                    <div class="event-body">
+                        <div class="event-field">
+                            <label>User ID</label>
+                            <value>${event.userId}</value>
+                        </div>
+                        <div class="event-field">
+                            <label>Patient ID</label>
+                            <value>${event.patientId || 'N/A'}</value>
+                        </div>
+                        ${event.prescriptionId ? `
+                        <div class="event-field">
+                            <label>Prescription ID</label>
+                            <value>${event.prescriptionId}</value>
+                        </div>
+                        ` : ''}
+                        ${event.data ? `
+                        <div class="event-field" style="grid-column: 1 / -1;">
+                            <label>Details</label>
+                            <value>${event.data}</value>
+                        </div>
+                        ` : ''}
+                    </div>
+                    ${event.metadata && Object.keys(event.metadata).length > 0 ? `
+                    <div class="metadata">
+                        <label style="font-weight: 600; margin-bottom: 5px; display: block;">Metadata:</label>
+                        <pre>${JSON.stringify(event.metadata, null, 2)}</pre>
+                    </div>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+
+        function updateStats(result) {
+            document.getElementById('totalEvents').textContent = result.count || 0;
+            document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString();
+
+            // Fetch processed events count
+            fetch('/api/data/stats')
+                .then(res => res.json())
+                .then(stats => {
+                    document.getElementById('processedEvents').textContent = stats.processedEvents || 0;
+                });
+        }
+
+        function showLoading(show) {
+            document.getElementById('loadingSection').style.display = show ? 'block' : 'none';
+            document.getElementById('eventsSection').style.display = show ? 'none' : 'block';
+        }
+
+        function showFilterInfo(text) {
+            const filterInfo = document.getElementById('filterInfo');
+            filterInfo.textContent = text;
+            filterInfo.style.display = 'block';
+        }
+
+        function showError(message) {
+            const container = document.getElementById('eventsSection');
+            container.innerHTML = `
+                <div class="no-data">
+                    <div class="no-data-icon">⚠️</div>
+                    <h3>Error</h3>
+                    <p>${message}</p>
+                </div>
+            `;
+        }
+
+        function formatTimestamp(timestamp) {
+            if (!timestamp) return 'N/A';
+            const date = new Date(timestamp);
+            return date.toLocaleString();
+        }
+
+        function autoRefresh() {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+                autoRefreshInterval = null;
+                alert('Auto-refresh disabled');
+            } else {
+                loadData();
+                autoRefreshInterval = setInterval(loadData, 5000);
+                alert('Auto-refresh enabled (every 5 seconds)');
+            }
+        }
+
+        // Load data on page load
+        window.addEventListener('load', () => {
+            loadData();
+        });
+    </script>
+</body>
+</html>
+
